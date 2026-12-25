@@ -134,7 +134,7 @@
 
         <section class="panel inventory-panel" id="inventory">
           <div class="inventory-heading">
-            <div><div class="title-with-count"><h2>Votre parc automobile</h2><span class="count-pill" id="table-count">0</span></div><p>Suivez vos achats, vos frais et vos marges par véhicule.</p></div>
+            <div><div class="title-with-count"><h2>Registre des véhicules</h2><span class="count-pill" id="table-count">0</span></div><p>Lignes reprises de votre carnet ; vérifiez les montants manuscrits signalés avant validation.</p></div>
             <div class="inventory-actions">
               <label class="search-box">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
@@ -153,7 +153,7 @@
           <div class="table-wrap">
             <table>
               <thead><tr>
-                <th>VÉHICULE</th><th>ACHAT</th><th>FRAIS</th><th>COÛT TOTAL</th><th>PRIX DE VENTE</th><th>MARGE</th><th>STATUT</th><th><span class="sr-only">Actions</span></th>
+                <th>N°</th><th>IMMATRICULATION</th><th>PRIX ACHAT + TRANSPORT</th><th>LES FRAIS</th><th>PRIX TOTAL</th><th>PRIX VENTE</th><th>TVA</th><th>MARGE</th><th>STATUT</th><th><span class="sr-only">Actions</span></th>
               </tr></thead>
               <tbody id="vehicle-rows"></tbody>
             </table>
@@ -180,23 +180,33 @@
   <dialog class="vehicle-dialog" id="vehicle-dialog" aria-labelledby="dialog-title">
     <form id="vehicle-form">
       <div class="dialog-heading">
-        <div><span class="dialog-eyebrow">GESTION DU PARC</span><h2 id="dialog-title">Ajouter un véhicule</h2><p>Renseignez le véhicule et ses coûts pour suivre votre marge.</p></div>
+        <div><span class="dialog-eyebrow">REGISTRE D’ACHAT-REVENTE</span><h2 id="dialog-title">Ajouter un véhicule</h2><p>Une ligne par véhicule, comme dans votre carnet.</p></div>
         <button type="button" class="dialog-close" id="close-dialog" aria-label="Fermer">×</button>
       </div>
       <input type="hidden" id="vehicle-id">
       <div class="form-grid">
-        <label class="field field-wide">Marque et modèle<input id="vehicle-name" name="name" required maxlength="70" placeholder="Ex. Peugeot 208"></label>
+        <label class="field field-wide">Immatriculation
+          <span class="plate-lookup">
+            <input id="vehicle-plate" name="plate" required maxlength="15" autocomplete="off" placeholder="Ex. AB-123-CD">
+            <button type="button" class="button button-outline" id="lookup-plate-button" disabled>Rechercher</button>
+          </span>
+          <span class="api-note" id="lookup-status" role="status">Recherche facultative : 25 requêtes offertes par API Plaque à la création du compte, puis offre payante. Aucun abonnement n’est activé par l’application. La plaque est transmise au fournisseur uniquement si vous cliquez sur « Rechercher ».</span>
+          <a class="api-provider-link" href="https://apiplaqueimmatriculation.com/obtenir_une_cle_api/" target="_blank" rel="noopener noreferrer">Créer une clé API gratuite ↗</a>
+        </label>
+        <label class="field field-wide">Marque et modèle<input id="vehicle-name" name="name" required maxlength="90" placeholder="Renseigné depuis la carte grise ou l’API"></label>
         <label class="field">Année<input id="vehicle-year" name="year" type="number" min="1950" max="2099" required placeholder="2021"></label>
-        <label class="field">Immatriculation<input id="vehicle-plate" name="plate" maxlength="15" placeholder="AB-123-CD"></label>
-        <label class="field">Prix d’achat (€)<input id="purchase-price" name="purchasePrice" type="number" min="0" step="50" required placeholder="8 500"></label>
-        <label class="field">Transport (€)<input id="transport-cost" name="transportCost" type="number" min="0" step="10" value="0"></label>
-        <label class="field">Réparations (€)<input id="repair-cost" name="repairCost" type="number" min="0" step="10" value="0"></label>
-        <label class="field">Autres frais (€)<input id="other-cost" name="otherCost" type="number" min="0" step="10" value="0"></label>
-        <label class="field">Prix de vente visé (€)<input id="asking-price" name="askingPrice" type="number" min="0" step="50" placeholder="11 900"></label>
+        <label class="field">Prix d’achat + transport (€)<input id="buy-transport" name="buyTransport" type="number" min="0" step="10" required placeholder="1 440"></label>
+        <div class="field field-wide">
+          <span>Les frais</span>
+          <div class="expense-list" id="expense-list"></div>
+          <button type="button" class="add-expense-button" id="add-expense-button">＋ Ajouter un frais</button>
+        </div>
+        <label class="field">Prix de vente (€)<input id="sale-price" name="salePrice" type="number" min="0" step="10" placeholder="À compléter"></label>
+        <label class="field">TVA (€)<input id="vat-amount" name="vatAmount" type="number" min="0" step="0.01" placeholder="À compléter"></label>
         <label class="field" id="status-field">Statut<select id="vehicle-status" name="status"><option value="stock">En stock</option><option value="prep">En préparation</option><option value="sold">Vendu</option></select></label>
-        <label class="field" id="sale-price-field" hidden>Prix de vente réel (€)<input id="sale-price" name="salePrice" type="number" min="0" step="50" placeholder="11 500"></label>
       </div>
-      <div class="cost-preview"><span>Coût total estimé <strong id="cost-preview">0 €</strong></span><span>Marge potentielle <strong id="margin-preview">—</strong></span></div>
+      <p class="vat-method-note">TVA saisie manuellement. Marge calculée : prix de vente − prix total − TVA (saisir 0 si aucune TVA).</p>
+      <div class="cost-preview"><span>Prix total estimé <strong id="cost-preview">0 €</strong></span><span>Marge estimée <strong id="margin-preview">—</strong></span></div>
       <p class="form-error" id="form-error" role="alert" hidden></p>
       <div class="dialog-actions">
         <button type="button" class="button button-outline" id="cancel-dialog">Annuler</button>
