@@ -113,6 +113,9 @@
       ...vehicle,
       recordNumber: Number(vehicle.recordNumber) || index + 1,
       plate: vehicle.plate.trim().toUpperCase(),
+      sellerFirstName: typeof vehicle.sellerFirstName === "string" ? vehicle.sellerFirstName : "",
+      sellerLastName: typeof vehicle.sellerLastName === "string" ? vehicle.sellerLastName : "",
+      sellerPhone: typeof vehicle.sellerPhone === "string" ? vehicle.sellerPhone : "",
       year: Number(vehicle.year) || null,
       buyTransport: buyTransport == null ? null : Number(buyTransport),
       expenses,
@@ -166,6 +169,7 @@
     return `<tr>
       <td class="row-number">${number.format(vehicle.recordNumber || index + 1)}</td>
       <td><div class="car-info"><strong class="plate-value">${escapeHtml(vehicle.plate || "À compléter")}</strong><span>${escapeHtml(vehicle.name)}${vehicle.year ? ` · ${escapeHtml(vehicle.year)}` : ""}${vehicle.needsReview ? " · À vérifier" : ""}</span></div></td>
+      <td><div class="seller-info">${vehicle.sellerFirstName || vehicle.sellerLastName ? `<strong>${escapeHtml(`${vehicle.sellerFirstName} ${vehicle.sellerLastName}`.trim())}</strong>` : '<span class="needs-completion">Non renseigné</span>'}${vehicle.sellerPhone ? `<a href="tel:${escapeHtml(vehicle.sellerPhone)}">${escapeHtml(vehicle.sellerPhone)}</a>` : ""}</div></td>
       <td class="cell-strong">${vehicle.buyTransport == null ? '<span class="needs-completion">À compléter</span>' : money.format(Number(vehicle.buyTransport))}</td>
       <td class="cost-amount" title="${escapeHtml(vehicle.expenses.map(expense => `${expense.label}: ${money.format(expense.amount)}`).join(" · ") || "Aucun frais saisi")}">${vehicle.expenses.length ? `<span class="fee-total">${money.format(feesTotal(vehicle))}</span><span class="cell-subtext">${number.format(vehicle.expenses.length)} poste${vehicle.expenses.length > 1 ? "s" : ""}</span>` : vehicle.needsReview ? '<span class="needs-completion">À compléter</span>' : '<span class="fee-total">0 €</span>'}</td>
       <td class="cell-strong">${cost == null ? '<span class="needs-completion">À compléter</span>' : money.format(cost)}</td>
@@ -194,7 +198,7 @@
     const status = elements.filter.value;
     return vehicles.filter(vehicle => {
       const matchesStatus = status === "all" || vehicle.status === status;
-      const searchable = `${vehicle.name} ${vehicle.plate || ""} ${vehicle.year || ""}`.toLocaleLowerCase("fr");
+      const searchable = `${vehicle.name} ${vehicle.plate || ""} ${vehicle.year || ""} ${vehicle.sellerFirstName} ${vehicle.sellerLastName} ${vehicle.sellerPhone}`.toLocaleLowerCase("fr");
       return matchesStatus && searchable.includes(query);
     });
   }
@@ -263,6 +267,13 @@
     }).join("")}</div>`;
   }
 
+  function setSidebarOpen(isOpen) {
+    document.querySelector("#sidebar").classList.toggle("open", isOpen);
+    const button = document.querySelector("#mobile-menu");
+    button.setAttribute("aria-expanded", String(isOpen));
+    button.setAttribute("aria-label", isOpen ? "Fermer le menu" : "Ouvrir le menu");
+  }
+
   function showToast(message, isError) {
     elements.toast.textContent = message;
     elements.toast.style.borderColor = isError ? "#f2d5d5" : "#d5eee3";
@@ -279,6 +290,9 @@
     document.querySelector("#vehicle-name").value = vehicle?.name === "À identifier" ? "" : vehicle?.name || "";
     document.querySelector("#vehicle-year").value = vehicle?.year || "";
     elements.plate.value = vehicle?.plate || "";
+    document.querySelector("#seller-first-name").value = vehicle?.sellerFirstName || "";
+    document.querySelector("#seller-last-name").value = vehicle?.sellerLastName || "";
+    document.querySelector("#seller-phone").value = vehicle?.sellerPhone || "";
     document.querySelector("#buy-transport").value = vehicle?.buyTransport ?? "";
     elements.salePrice.value = vehicle?.salePrice ?? "";
     document.querySelector("#vat-amount").value = vehicle?.vatAmount ?? "";
@@ -403,6 +417,9 @@
     }
     const data = {
       name: String(formData.get("name") || "").trim() || "À identifier",
+      sellerFirstName: String(formData.get("sellerFirstName") || "").trim(),
+      sellerLastName: String(formData.get("sellerLastName") || "").trim(),
+      sellerPhone: String(formData.get("sellerPhone") || "").trim(),
       year: formData.get("year") ? Number(formData.get("year")) : null,
       plate: normalizePlate(rawPlate),
       buyTransport: formData.get("buyTransport") === "" ? null : Number(formData.get("buyTransport")),
@@ -473,9 +490,9 @@
   }
 
   function exportVehicles() {
-    const headers = ["N°", "Immatriculation", "Marque et modèle", "Année", "Prix achat + transport (€)", "Les frais (€)", "Détail des frais", "Prix total (€)", "Prix de vente (€)", "TVA (€)", "Marge (€)", "Statut"];
+    const headers = ["N°", "Immatriculation", "Marque et modèle", "Année", "Prénom vendeur", "Nom vendeur", "Téléphone vendeur", "Prix achat + transport (€)", "Les frais (€)", "Détail des frais", "Prix total (€)", "Prix de vente (€)", "TVA (€)", "Marge (€)", "Statut"];
     const rows = filteredVehicles().map(vehicle => [
-      vehicle.recordNumber, vehicle.plate, vehicle.name, vehicle.year ?? "", vehicle.buyTransport ?? "",
+      vehicle.recordNumber, vehicle.plate, vehicle.name, vehicle.year ?? "", vehicle.sellerFirstName, vehicle.sellerLastName, vehicle.sellerPhone, vehicle.buyTransport ?? "",
       feesTotal(vehicle), vehicle.expenses.map(expense => `${expense.label}: ${expense.amount}`).join(" | "),
       totalCost(vehicle) ?? "", vehicle.salePrice ?? "", vehicle.vatAmount ?? "", profit(vehicle) ?? "",
       { stock: "En stock", prep: "En préparation", sold: "Vendu" }[vehicle.status]
@@ -514,14 +531,17 @@
     else elements.filter.value = "all";
     render();
     document.querySelector(link.getAttribute("href"))?.scrollIntoView({ behavior: "smooth", block: "start" });
-    document.querySelector("#sidebar").classList.remove("open");
+    setSidebarOpen(false);
   }));
-  document.querySelector("#mobile-menu").addEventListener("click", () => document.querySelector("#sidebar").classList.toggle("open"));
+  document.querySelector("#mobile-menu").addEventListener("click", () => {
+    setSidebarOpen(!document.querySelector("#sidebar").classList.contains("open"));
+  });
   document.addEventListener("keydown", event => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
       event.preventDefault();
       elements.search.focus();
     }
+    if (event.key === "Escape") setSidebarOpen(false);
   });
   elements.dialog.addEventListener("click", event => {
     if (event.target === elements.dialog) elements.dialog.close();

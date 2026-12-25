@@ -59,10 +59,10 @@
 
     <main class="main-content" id="dashboard">
       <header class="topbar">
-        <button class="mobile-menu" id="mobile-menu" aria-label="Ouvrir le menu">
+        <button class="mobile-menu" id="mobile-menu" aria-label="Ouvrir le menu" aria-controls="sidebar" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
-        <div class="breadcrumbs"><span>Workspace</span><span class="crumb-separator">/</span><strong>Vue d’ensemble</strong></div>
+        <div class="breadcrumbs"><span>Espace de travail</span><span class="crumb-separator">/</span><strong>Vue d’ensemble</strong></div>
         <div class="topbar-actions">
           <div class="date-pill"><span class="calendar-icon">▦</span><span id="today-label"></span></div>
           <button class="icon-button notification-button" aria-label="Notifications">
@@ -153,7 +153,7 @@
           <div class="table-wrap">
             <table>
               <thead><tr>
-                <th>N°</th><th>IMMATRICULATION</th><th>PRIX ACHAT + TRANSPORT</th><th>LES FRAIS</th><th>PRIX TOTAL</th><th>PRIX VENTE</th><th>TVA</th><th>MARGE</th><th>STATUT</th><th><span class="sr-only">Actions</span></th>
+                <th>N°</th><th>IMMATRICULATION</th><th>VENDEUR</th><th>PRIX ACHAT + TRANSPORT</th><th>LES FRAIS</th><th>PRIX TOTAL</th><th>PRIX VENTE</th><th>TVA</th><th>MARGE</th><th>STATUT</th><th><span class="sr-only">Actions</span></th>
               </tr></thead>
               <tbody id="vehicle-rows"></tbody>
             </table>
@@ -196,6 +196,15 @@
         <label class="field field-wide">Marque et modèle<input id="vehicle-name" name="name" required maxlength="90" placeholder="Renseigné depuis la carte grise ou l’API"></label>
         <label class="field">Année<input id="vehicle-year" name="year" type="number" min="1950" max="2099" required placeholder="2021"></label>
         <label class="field">Prix d’achat + transport (€)<input id="buy-transport" name="buyTransport" type="number" min="0" step="10" required placeholder="1 440"></label>
+        <fieldset class="seller-section field-wide">
+          <legend>Coordonnées du vendeur</legend>
+          <p>Gardez les informations de la personne qui vous a vendu le véhicule.</p>
+          <div class="seller-grid">
+            <label>Prénom<input id="seller-first-name" name="sellerFirstName" maxlength="60" autocomplete="given-name" placeholder="Prénom"></label>
+            <label>Nom<input id="seller-last-name" name="sellerLastName" maxlength="60" autocomplete="family-name" placeholder="Nom"></label>
+            <label class="seller-phone">Téléphone<input id="seller-phone" name="sellerPhone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" placeholder="06 12 34 56 78"></label>
+          </div>
+        </fieldset>
         <div class="field field-wide">
           <span>Les frais</span>
           <div class="expense-list" id="expense-list"></div>
